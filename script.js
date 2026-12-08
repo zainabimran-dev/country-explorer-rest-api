@@ -7,7 +7,22 @@ const populationFilter = document.getElementById("population-filter");
 const showMoreBtn = document.getElementById("show-more-btn");
 
 let displayCount = 12;
-let countries = data; // Loaded from data.js
+let countries = [];
+let allCountries = []; // Store the full fetched list so filterData() can filter it!
+
+function fetchData() {
+  return fetch("/countries")
+    .then(function (response) {
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      return response.json();
+    })
+    .catch(function (error) {
+      console.error("Error fetching countries data");
+      throw error;
+    });
+}
 
 function populateCountryCards(countriesList) {
   countryCardsContainer.innerHTML = "";
@@ -32,8 +47,8 @@ function populateCountryCards(countriesList) {
       countryCardHandler(country);
     });
 
-    const flag = document.createElement("img");
-    flag.src = country.flags.png;
+    const flag = document.createElement("img");    
+    flag.src = country.flags.png;    
     flag.alt = `${country.name.official} Flag`;
 
     const name = document.createElement("h3");
@@ -94,7 +109,7 @@ function filterData() {
   // 3. Filter countries array based on valid inputs
   const searchLower = inputValue.toLowerCase();
 
-  countries = data.filter((country) => {
+  countries = allCountries.filter((country) => {
     const matchesName =
       country.name.common.toLowerCase().includes(searchLower) ||
       country.name.official.toLowerCase().includes(searchLower);
@@ -114,7 +129,11 @@ function filterData() {
 
 // Register event listeners
 document.addEventListener("DOMContentLoaded", () => {
-  populateCountryCards(countries);
+  fetchData().then(function (data) {
+    allCountries = data;
+    countries = data;
+    populateCountryCards(countries);
+  });
 });
 
 searchInput.addEventListener("input", filterData);
@@ -122,17 +141,40 @@ regionFilter.addEventListener("change", filterData);
 populationFilter.addEventListener("input", filterData);
 showMoreBtn.addEventListener("click", showMoreHandler);
 
-function getFormattedNames(itemsArray) {
-  let formattedNames = "";
+function getFormattedCurrencies(currencies) {
+  if (!currencies) return "";
 
-  for (let i = 0; i < itemsArray.length; i++) {
-    formattedNames += itemsArray[i].name;
-    if (i < itemsArray.length - 1) {
-      formattedNames += ", ";
+  const currencyCodes = Object.keys(currencies);
+  let formattedCurrencies = "";
+
+  for (let i = 0; i < currencyCodes.length; i++) {
+    const code = currencyCodes[i];
+    formattedCurrencies += currencies[code].name;
+
+    if (i < currencyCodes.length - 1) {
+      formattedCurrencies += ", ";
     }
   }
 
-  return formattedNames;
+  return formattedCurrencies;
+}
+
+function getFormattedLanguages(languages) {
+  if (!languages) return "";
+
+  const languageCodes = Object.keys(languages);
+  let formattedLanguages = "";
+
+  for (let i = 0; i < languageCodes.length; i++) {
+    const code = languageCodes[i];
+    formattedLanguages += languages[code];
+
+    if (i < languageCodes.length - 1) {
+      formattedLanguages += ", ";
+    }
+  }
+
+  return formattedLanguages;
 }
 
 function countryCardHandler(country) {
@@ -150,9 +192,9 @@ function countryCardHandler(country) {
     "&capital=" +
     encodeURIComponent(country.capital) +
     "&currencies=" +
-    encodeURIComponent(getFormattedNames(country.currencies)) +
+    encodeURIComponent(getFormattedCurrencies(country.currencies)) +
     "&languages=" +
-    encodeURIComponent(getFormattedNames(country.languages));
+    encodeURIComponent(getFormattedLanguages(country.languages));
 
   window.location.href = "detail.html" + queryString;
 }

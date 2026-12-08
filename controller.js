@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { fetchCountries } = require('./countries-services');
 
 function handleRequest(req, res){
     let filePath = "." + req.url;
@@ -7,6 +8,22 @@ function handleRequest(req, res){
         filePath = "./index.html";
     } else if (filePath.startsWith("./detail.html")){
         filePath = "./detail.html";
+    } else if (filePath === "./countries" && req.method === "GET") {
+        fetchCountries()
+    .then(function (data) {
+        if (data) {
+            res.writeHead(200, {"Content-Type": "application/json"});
+            res.end(JSON.stringify(data));
+        } else {
+            res.writeHead (500, {"Content-Type": "text/plain"});
+            res.end("Response data is null");
+        }
+    })
+    .catch(function (error) {
+        console.error(error);
+        res.writeHead (500, {"Content-Type": "text/plain"});
+        res.end("Failed to fetch data");
+    });
     }
 
     const extname = path.extname(filePath);
